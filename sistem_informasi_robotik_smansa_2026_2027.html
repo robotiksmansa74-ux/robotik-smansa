@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Informasi Ekstrakurikuler Robotik SMANSA (2026/2027)</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            robotics: {
+              950: '#060c18',
+              900: '#0b1426',
+              850: '#101c33',
+              800: '#162542',
+              700: '#1e3359',
+              cyan: '#06b6d4',
+              amber: '#f59e0b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar dan efek halus bertema teknologi */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1426;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e3359;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #06b6d4;
+    }
+    .circuit-bg {
+      background-color: #060c18;
+      background-image: 
+        radial-gradient(circle at 15% 20%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 75%, rgba(245, 158, 11, 0.06) 0%, transparent 40%),
+        linear-gradient(to right, rgba(30, 51, 89, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 51, 89, 0.25) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+    .glass-panel {
+      background: rgba(16, 28, 51, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+    }
+    .tab-active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(14, 116, 144, 0.35));
+      border-color: #06b6d4;
+      color: #67e8f9;
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.15);
+    }
+  </style>
+</head>
+<body class="circuit-bg text-slate-100 min-h-screen flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Toast / Message Box (Pengganti alert) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header Utama -->
+  <header class="sticky top-0 z-30 glass-panel border-b border-cyan-500/20 shadow-lg shadow-slate-950/60">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Logo & Judul -->
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="p-3 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-700 text-white shadow-lg shadow-cyan-500/25 shrink-0">
+            <i data-lucide="cpu" class="w-7 h-7"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 text-[11px] font-mono font-semibold uppercase tracking-wider rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+                SMANSA ROBOTICS SYSTEM
+              </span>
+              <span id="datasetBadge" class="px-2.5 py-0.5 text-[11px] font-mono rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
+                TA 2026/2027 • 30 Record
+              </span>
+            </div>
+            <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white mt-1">
+              Sistem Informasi Ekstrakurikuler Robotik SMANSA (2026/2027)
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-300">
+              Dashboard Evaluasi, Kompetensi Komponen &amp; Rencana Projek Anggota
+            </p>
+          </div>
+        </div>
+
+        <!-- Tombol Aksi CSV -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input type="file" id="csvFileInput" accept=".csv" class="hidden" />
+          <button onclick="document.getElementById('csvFileInput').click()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/90 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 transition cursor-pointer shadow-sm">
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+            <span>Upload CSV Baru</span>
+          </button>
+          <button onclick="exportFilteredCSV()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 transition cursor-pointer shadow-md shadow-amber-500/20">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Export CSV</span>
+          </button>
+          <button onclick="resetDefaultData()" id="btnResetData" class="hidden inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition cursor-pointer" title="Kembalikan ke 30 data awal">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>Reset Awal</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Panel Filter Global -->
+    <section class="glass-panel rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+        <!-- Pencarian Real-time -->
+        <div class="md:col-span-5">
+          <label for="searchInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Pencarian Global Real-Time
+          </label>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="Cari nama, kelas, materi, komponen, atau projek..."
+              class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 text-sm text-white placeholder-slate-400 outline-none transition"
+            />
+            <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Tingkat Kelas -->
+        <div class="md:col-span-2">
+          <label for="filterKelas" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Tingkat Kelas
+          </label>
+          <select id="filterKelas" class="w-full px-3 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 focus:border-cyan-400 text-sm text-white outline-none transition cursor-pointer">
+            <option value="ALL">Semua Tingkat</option>
+            <option value="X">Kelas X</option>
+            <option value="XI">Kelas XI</option>
+            <option value="XII">Kelas XII</option>
+          </select>
+        </div>
+
+        <!-- Filter Lama Bergabung -->
+        <div class="md:col-span-2">
+          <label for="filterLama" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Lama Bergabung
+          </label>
+          <select id="filterLama" class="w-full px-3 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 focus:border-cyan-400 text-sm text-white outline-none transition cursor-pointer">
+            <option value="ALL">Semua Durasi</option>
+            <option value="1 semester">1 semester</option>
+            <option value="3 semester">3 semester</option>
+          </select>
+        </div>
+
+        <!-- Filter Intensitas Kehadiran -->
+        <div class="md:col-span-3">
+          <label for="filterFrekuensi" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Intensitas Kehadiran
+          </label>
+          <select id="filterFrekuensi" class="w-full px-3 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 focus:border-cyan-400 text-sm text-white outline-none transition cursor-pointer">
+            <option value="ALL">Semua Kehadiran</option>
+            <option value="4 kali atau lebih">4 kali atau lebih</option>
+            <option value="2 atau 3 kali">2 atau 3 kali</option>
+            <option value="1 kali">1 kali</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Baris Bawah Filter: Toggle Tes & Info Hasil -->
+      <div class="mt-4 pt-3.5 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+          <input type="checkbox" id="hideTestCheckbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500/30 cursor-pointer" />
+          <span class="text-xs sm:text-sm text-slate-300">
+            Sembunyikan data uji coba (<code class="font-mono text-amber-300 bg-amber-500/10 px-1.5 py-0.5 rounded">tes</code>)
+          </span>
+        </label>
+
+        <div class="flex items-center justify-between sm:justify-end gap-3 text-xs text-slate-400">
+          <span>Menampilkan <strong id="filteredCountText" class="text-cyan-300 font-mono text-sm">29</strong> dari <strong id="totalCountText" class="text-slate-200 font-mono">30</strong> data</span>
+          <button onclick="resetAllFilters()" class="text-amber-400 hover:text-amber-300 font-medium underline underline-offset-2 cursor-pointer">
+            Reset Filter
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigasi 4 Tab Utama -->
+    <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2.5" aria-label="Tabs">
+      <button onclick="switchTab('ringkasan')" id="tab-btn-ringkasan" class="tab-btn tab-active flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-slate-700/70 bg-slate-900/60 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer">
+        <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+        <span>Ringkasan &amp; Statistik</span>
+      </button>
+      <button onclick="switchTab('direktori')" id="tab-btn-direktori" class="tab-btn flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-slate-700/70 bg-slate-900/60 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer">
+        <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+        <span>Direktori Anggota</span>
+      </button>
+      <button onclick="switchTab('komponen')" id="tab-btn-komponen" class="tab-btn flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-slate-700/70 bg-slate-900/60 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer">
+        <i data-lucide="circuit-board" class="w-4 h-4 shrink-0"></i>
+        <span>Analisis Komponen</span>
+      </button>
+      <button onclick="switchTab('projek')" id="tab-btn-projek" class="tab-btn flex items-center justify-center gap-2 px-4 py-3 rounded-2xl border border-slate-700/70 bg-slate-900/60 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition cursor-pointer">
+        <i data-lucide="rocket" class="w-4 h-4 shrink-0"></i>
+        <span>Rencana Projek</span>
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1: RINGKASAN & STATISTIK ==================== -->
+    <div id="tab-content-ringkasan" class="tab-content space-y-6">
+      <!-- 4 Kartu KPI -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1 -->
+        <div class="glass-panel rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Anggota Aktif</span>
+            <div class="p-2.5 rounded-xl bg-cyan-500/15 text-cyan-400">
+              <i data-lucide="users" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="kpiTotalAnggota" class="text-3xl font-extrabold font-mono text-white">0</span>
+            <span class="text-xs text-cyan-300">Siswa SMANSA</span>
+          </div>
+          <p id="kpiKelasBreakdown" class="text-xs text-slate-400 mt-2">X: 0 • XI: 0 • XII: 0</p>
+        </div>
+
+        <!-- KPI 2 -->
+        <div class="glass-panel rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Kehadiran Tinggi (≥4x)</span>
+            <div class="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-400">
+              <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="kpiKehadiranTinggi" class="text-3xl font-extrabold font-mono text-white">0</span>
+            <span id="kpiKehadiranPersen" class="text-xs font-semibold text-emerald-400">(0%)</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">Mengikuti 4 kali atau lebih</p>
+        </div>
+
+        <!-- KPI 3 -->
+        <div class="glass-panel rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Jenis Komponen Dikuasai</span>
+            <div class="p-2.5 rounded-xl bg-amber-500/15 text-amber-400">
+              <i data-lucide="cpu" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="kpiTotalKomponen" class="text-3xl font-extrabold font-mono text-white">0</span>
+            <span class="text-xs text-amber-300">Modul &amp; Sensor</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">Komponen unik terpakai semester ini</p>
+        </div>
+
+        <!-- KPI 4 -->
+        <div class="glass-panel rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Rata-rata Komponen</span>
+            <div class="p-2.5 rounded-xl bg-indigo-500/15 text-indigo-400">
+              <i data-lucide="layers" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="kpiRataKomponen" class="text-3xl font-extrabold font-mono text-white">0</span>
+            <span class="text-xs text-indigo-300">Komponen / Anggota</span>
+          </div>
+          <p id="kpiKomponenBaruInfo" class="text-xs text-slate-400 mt-2">Rata-rata penguasaan semester ini</p>
+        </div>
+      </div>
+
+      <!-- Baris Grafik 1 & 2 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Grafik 1: Distribusi Tingkat Kelas -->
+        <div class="glass-panel rounded-2xl p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-white">Distribusi Anggota per Tingkat Kelas</h3>
+              <p class="text-xs text-slate-400">Komposisi anggota berdasarkan jenjang kelas X, XI, dan XII</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-mono text-cyan-300">Jenjang</span>
+          </div>
+          <div class="relative h-64 w-full flex-1">
+            <canvas id="chartKelas"></canvas>
+          </div>
+        </div>
+
+        <!-- Grafik 2: Intensitas Kehadiran -->
+        <div class="glass-panel rounded-2xl p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-white">Intensitas Kehadiran Kegiatan Mingguan</h3>
+              <p class="text-xs text-slate-400">Frekuensi keaktifan pertemuan ekstrakurikuler semester ini</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-mono text-amber-300">Partisipasi</span>
+          </div>
+          <div class="relative h-64 w-full flex-1">
+            <canvas id="chartKehadiran"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafik 3: Top 10 Komponen Paling Dikuasai -->
+      <div class="glass-panel rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-white">Top 10 Komponen Paling Dikuasai: Semester Ini vs Sebelum Semester Ini</h3>
+            <p class="text-xs text-slate-400">Perbandingan pertumbuhan penguasaan perangkat keras &amp; sensor anggota</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5 text-cyan-300">
+              <span class="w-3 h-3 rounded-sm bg-cyan-400 inline-block"></span> Semester Ini
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-amber-300">
+              <span class="w-3 h-3 rounded-sm bg-amber-400 inline-block"></span> Sebelum Semester Ini
+            </span>
+          </div>
+        </div>
+        <div class="relative h-96 w-full">
+          <canvas id="chartTopKomponen"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: DIREKTORI ANGGOTA ==================== -->
+    <div id="tab-content-direktori" class="tab-content hidden space-y-4">
+      <!-- Bar Kontrol Tampilan -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Direktori Profil &amp; Capaian Anggota</h2>
+          <p class="text-xs text-slate-400">Klik kartu atau tombol Detail Profil untuk melihat perbandingan komponen secara lengkap</p>
+        </div>
+        <div class="inline-flex p-1 rounded-xl bg-slate-900/90 border border-slate-700/80 self-start sm:self-auto">
+          <button onclick="setDirectoryView('grid')" id="btnViewGrid" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition cursor-pointer">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            <span>Mode Kartu (Grid)</span>
+          </button>
+          <button onclick="setDirectoryView('table')" id="btnViewTable" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer">
+            <i data-lucide="table-2" class="w-4 h-4"></i>
+            <span>Mode Tabel</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty State jika tidak ada hasil -->
+      <div id="directoryEmpty" class="hidden glass-panel rounded-2xl p-12 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="search-x" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-base font-bold text-white">Tidak Ada Data Anggota yang Cocok</h3>
+        <p class="text-xs text-slate-400 mt-1">Coba ubah kata kunci pencarian atau reset filter yang sedang aktif.</p>
+      </div>
+
+      <!-- Mode Kartu (Grid) -->
+      <div id="directoryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- Mode Tabel -->
+      <div id="directoryTableWrapper" class="hidden glass-panel rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900/90 border-b border-slate-700/80 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                <th class="py-3.5 px-4">No</th>
+                <th class="py-3.5 px-4">Anggota &amp; Kelas</th>
+                <th class="py-3.5 px-4">Durasi &amp; Kehadiran</th>
+                <th class="py-3.5 px-4">Materi Dipelajari</th>
+                <th class="py-3.5 px-4 text-center">Komponen</th>
+                <th class="py-3.5 px-4">Rencana Projek</th>
+                <th class="py-3.5 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="directoryTableBody" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: ANALISIS KOMPONEN ==================== -->
+    <div id="tab-content-komponen" class="tab-content hidden space-y-4">
+      <div class="glass-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Inventaris &amp; Analisis Penguasaan Komponen</h2>
+          <p class="text-xs text-slate-400">Urutan komponen dari yang paling banyak dikuasai berdasarkan filter anggota aktif saat ini</p>
+        </div>
+        <div class="relative w-full sm:w-72">
+          <i data-lucide="filter" class="w-4 h-4 text-cyan-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            type="text"
+            id="componentSearchInput"
+            placeholder="Cari nama komponen/sensor..."
+            class="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 focus:border-cyan-400 text-xs sm:text-sm text-white placeholder-slate-400 outline-none"
+          />
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900/90 border-b border-slate-700/80 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                <th class="py-3.5 px-4 w-12">#</th>
+                <th class="py-3.5 px-4">Nama Komponen / Modul</th>
+                <th class="py-3.5 px-4">Semester Ini (Anggota &amp; %)</th>
+                <th class="py-3.5 px-4 text-center">Sebelum Semester Ini</th>
+                <th class="py-3.5 px-4 text-center">Pertumbuhan</th>
+                <th class="py-3.5 px-4 text-right">Daftar Anggota</th>
+              </tr>
+            </thead>
+            <tbody id="componentTableBody" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 4: RENCANA PROJEK ==================== -->
+    <div id="tab-content-projek" class="tab-content hidden space-y-5">
+      <div class="glass-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Pemetaan Rencana Projek Semester Depan</h2>
+          <p class="text-xs text-slate-400">Klasifikasi otomatis ide projek anggota untuk memudahkan pembagian kelompok &amp; mentor</p>
+        </div>
+        <span id="projectSummaryBadge" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-xs font-mono text-cyan-300 self-start sm:self-auto">
+          5 Kategori Projek
+        </span>
+      </div>
+
+      <div id="projectCategoriesContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/70 py-5 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <p>Sistem Informasi Ekstrakurikuler Robotik SMANSA • Tahun Ajaran 2026/2027</p>
+      <p class="font-mono text-slate-500">Client-Side Analytics Dashboard</p>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL DETAIL ANGGOTA ==================== -->
+  <div id="memberModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-panel border border-cyan-500/30 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-fadeIn">
+      <!-- Header Modal -->
+      <div class="px-6 py-4 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div id="modalAvatar" class="w-12 h-12 rounded-2xl flex items-center justify-center text-base font-extrabold text-white shadow-md shrink-0"></div>
+          <div>
+            <h3 id="modalNama" class="text-lg font-bold text-white leading-tight">Nama Anggota</h3>
+            <div class="flex flex-wrap items-center gap-2 mt-1">
+              <span id="modalKelas" class="px-2 py-0.5 text-xs font-mono font-semibold rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"></span>
+              <span id="modalLama" class="px-2 py-0.5 text-xs rounded-md bg-slate-800 text-slate-300"></span>
+              <span id="modalFrekuensi" class="px-2 py-0.5 text-xs rounded-md bg-emerald-500/15 text-emerald-300"></span>
+            </div>
+          </div>
+        </div>
+        <button onclick="closeMemberModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Body Modal -->
+      <div class="p-6 overflow-y-auto space-y-5 text-sm">
+        <!-- Info Waktu & Link Foto Drive -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800">
+          <div class="text-xs text-slate-400">
+            <span class="block text-slate-500">Waktu Pengisian Data:</span>
+            <span id="modalTimestamp" class="font-mono text-slate-200"></span>
+          </div>
+          <a id="modalFotoLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition shadow-md shadow-cyan-500/20">
+            <i data-lucide="external-link" class="w-4 h-4"></i>
+            <span>Buka Foto Diri di Google Drive</span>
+          </a>
+        </div>
+
+        <!-- Materi & Rencana Projek -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-cyan-400 mb-1.5 flex items-center gap-1.5">
+              <i data-lucide="book-open" class="w-4 h-4"></i> Materi Dipelajari Semester Ini
+            </h4>
+            <p id="modalDipelajari" class="text-slate-200 leading-relaxed text-xs sm:text-sm"></p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-amber-400 mb-1.5 flex items-center gap-1.5">
+              <i data-lucide="rocket" class="w-4 h-4"></i> Rencana Projek Semester Depan
+            </h4>
+            <p id="modalProjek" class="text-slate-200 leading-relaxed text-xs sm:text-sm"></p>
+          </div>
+        </div>
+
+        <!-- Perbandingan Komponen -->
+        <div class="space-y-4">
+          <div class="p-4 rounded-2xl bg-slate-900/70 border border-cyan-500/20">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                <i data-lucide="cpu" class="w-4 h-4"></i> Komponen Dikuasai / Digunakan Semester Ini (<span id="modalCountIni">0</span>)
+              </h4>
+              <div class="flex items-center gap-2 text-[11px]">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  <i data-lucide="sparkles" class="w-3 h-3"></i> Baru Semester Ini
+                </span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                  <i data-lucide="check" class="w-3 h-3"></i> Sudah Dikenal Sebelumnya
+                </span>
+              </div>
+            </div>
+            <div id="modalKomponenIniList" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-amber-300 mb-3 flex items-center gap-1.5">
+              <i data-lucide="history" class="w-4 h-4"></i> Komponen Diketahui SEBELUM Semester Ini (<span id="modalCountSebelum">0</span>)
+            </h4>
+            <div id="modalKomponenSebelumList" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL ANGGOTA PER KOMPONEN ==================== -->
+  <div id="componentModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-panel border border-amber-500/30 rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-amber-400">Detail Penguasaan Komponen</span>
+          <h3 id="compModalTitle" class="text-lg font-bold text-white">Nama Komponen</h3>
+        </div>
+        <button onclick="closeComponentModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between text-xs text-slate-300 bg-slate-900/70 px-4 py-2.5 rounded-xl border border-slate-800">
+          <span>Total menguasai semester ini: <strong id="compModalCount" class="text-cyan-300 font-mono">0</strong> anggota</span>
+          <span class="text-emerald-300">Badge hijau = Baru dikuasai semester ini</span>
+        </div>
+        <div id="compModalMemberList" class="divide-y divide-slate-800/80"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCRIPT UTAMA ==================== -->
+  <script>
+    // 1. DATA MENTAH 30 ANGGOTA ROBOTIK SMANSA 2026/2027 (TERTANAM LANGSUNG)
+    const RAW_DATA = [
+      {"timestamp":"2026-12-03 05:59:38.751","nama":"Mulyadi Juang Permadi","kelas":"XII.4","fotoUrl":"https://drive.google.com/open?id=1CQpjXMGk6u-xgbravgXNZGU_da0HzJYt","dipelajari":"Mulai Dari Pengenalan Arduino Uno,Penggunaan Esp Hingga Penggunaan Stepper","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Papan ESP8266, Smart Robot Cam, Motor Stepper, Relay, Layar TFT 2,4 inch Touchsreen, Laser, LED, Sensor Cahaya LDR, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Potensio, Sensor Ultrasonik, Servo, Motor DC, Modul Bluetooth, PIR Sensor, Joystick, Motor Driver L298N, Motor Driver L293D, Flame Sensor, Button Switch / Tombol, Remode Control, RFID Module, MIC, Keypad Module, Modul Lampu Lalu Lintas Merah Kuning Hijau","komponenSebelum":"Sensor IR, Panel Dot Matrix","projek":"-","lama":"3 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 06:34:27.173","nama":"Rezki Fadhlur Rohman","kelas":"XI.1","fotoUrl":"https://drive.google.com/open?id=1FcmdbsXs51mkePd8jI-0XKsDwt6FB29d","dipelajari":"Sensor suhu,jarak,LCD,LED, potentiometer, sedikit coding PASCAL","komponenIni":"Papan Arduino Uno, Motor Stepper, Relay, LED, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Potensio, Sensor Ultrasonik, Servo, Joystick, Button Switch / Tombol","komponenSebelum":"Papan Arduino Uno, Motor Stepper, Relay, LED, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer","projek":"Replika mobil","lama":"1 semester","ikut":"Ya","frekuensi":"2 atau 3 kali"},
+      {"timestamp":"2026-12-03 09:15:26.68","nama":"Rizki al fatha","kelas":"X.10","fotoUrl":"https://drive.google.com/open?id=1g9HSQssrhr5yrH7atX9WN3fTf3fd08MQ","dipelajari":"Servo dgn Potensio","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Papan ESP8266, Smart Robot Cam, Motor Stepper, Relay, Layar TFT 2,4 inch Touchsreen, Laser, LED, Sensor Cahaya LDR, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Potensio, Sensor Ultrasonik, Servo, Motor DC, Modul Bluetooth, PIR Sensor, Joystick","komponenSebelum":"Remode Control, RFID Module, MIC, Keypad Module","projek":"Servo","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 09:19:46.289","nama":"ziva dwi nayzira","kelas":"X.10","fotoUrl":"https://drive.google.com/open?id=1hnRJrhiPrCYbKEInNqHHuwulE039K4Wg","dipelajari":"saya banyak mempelajari cara memakai Arduino, cara memakai program ai dan membuat berbagai projek","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Layar TFT 2,4 inch Touchsreen, LED, Sensor Cahaya LDR, Sensor Suhu DHT11, Buzzer, Potensio, Sensor Ultrasonik, Servo, Modul Lampu Lalu Lintas Merah Kuning Hijau","komponenSebelum":"Papan Arduino Uno, Papan Arduino Nano, Layar TFT 2,4 inch Touchsreen, LED, Sensor Cahaya LDR, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Potensio, Sensor Ultrasonik, Servo, Motor DC, Modul Lampu Lalu Lintas Merah Kuning Hijau","projek":"belum ada diskusi biasanya saya di arahkan oleh kating atau ketua robotik untuk melanjutkan apa lagi proyek yg akan di buat","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 09:36:47.287","nama":"M.Fauzan Al Hakim","kelas":"XII.2","fotoUrl":"https://drive.google.com/open?id=13Ymr0Cv7X4pHK6qzh3BSVeHnDZJNGRUM","dipelajari":"Proyek arbino (LED, sensir dht11)","komponenIni":"Papan Arduino Uno, LED, Sensor Suhu DHT11, Buzzer","komponenSebelum":"Papan Arduino Uno","projek":"Proyek arbino","lama":"1 semester","ikut":"Ya","frekuensi":"1 kali"},
+      {"timestamp":"2026-12-03 10:39:38.444","nama":"tes","kelas":"X.1","fotoUrl":"https://drive.google.com/open?id=1WuIHbLWT4sfA8yg_5m8-oOK5tHyIJSS6","dipelajari":"euey","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Papan ESP8266","komponenSebelum":"Papan Arduino Uno, Papan Arduino Nano, Papan ESP8266","projek":"gdhs","lama":"1 semester","ikut":"Ya","frekuensi":"1 kali"},
+      {"timestamp":"2026-12-03 10:50:35.255","nama":"afrilia sakila","kelas":"XI.9","fotoUrl":"https://drive.google.com/open?id=1auJJwGzpQT42bThtoqV84_ILCJiapQU1","dipelajari":"kalo dari awal, sudah bisa mengenal kabel²an, coding dan alat apa saja yang dibutuhkan","komponenIni":"LED, PIR Sensor, Modul Lampu Lalu Lintas Merah Kuning Hijau","komponenSebelum":"Modul Lampu Lalu Lintas Merah Kuning Hijau","projek":"ingin mempelajari per codingan lebih dalam","lama":"1 semester","ikut":"Ya","frekuensi":"2 atau 3 kali"},
+      {"timestamp":"2026-12-03 10:51:29.935","nama":"MAWAR ANGGRAINI PUTRI AKBAR","kelas":"X.3","fotoUrl":"https://drive.google.com/open?id=1v6guqDJO1Ub2TlJb0aREU3V1w86z4NLK","dipelajari":"tentang lampu LED dan papan Arduino uno","komponenIni":"Papan Arduino Uno, LED, Sensor Cahaya LDR","komponenSebelum":"Papan Arduino Uno, Papan Arduino Nano, LED","projek":"ingin membuat smart robot cam","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 10:52:18.473","nama":"NUR ' AINAA","kelas":"XI.9","fotoUrl":"https://drive.google.com/open?id=1iIxoopUTKGCyw1-5VH49ZzRSeVRwZ34V","dipelajari":"Banyak","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Modul Lampu Lalu Lintas Merah Kuning Hijau","komponenSebelum":"Papan ESP8266, Smart Robot Cam, Motor Stepper, Relay, Layar TFT 2,4 inch Touchsreen, Laser, Sensor Suhu DHT11, Buzzer, Potensio, Sensor Ultrasonik, Servo, Motor DC, Modul Bluetooth, PIR Sensor, Joystick, Sensor IR, Panel Dot Matrix, Motor Driver L298N, Motor Driver L293D, Flame Sensor, Button Switch / Tombol, Remode Control, RFID Module, MIC, Keypad Module","projek":"Modul lampu lalu lintas merah kuning hijau","lama":"3 semester","ikut":"Ya","frekuensi":"1 kali"},
+      {"timestamp":"2026-12-03 10:52:54.148","nama":"M FAHRIYANSYAH","kelas":"X.2","fotoUrl":"https://drive.google.com/open?id=1yVvixuFoH2j-0lCKOg97T4Y0gNlnrpLq","dipelajari":"Lupa 🗿","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Sensor Cahaya LDR, Sensor Suhu DHT11","komponenSebelum":"Papan Arduino Uno, Papan Arduino Nano","projek":"Serah aja yg penting Bisa Di Plajari","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 10:56:35.805","nama":"Khair Ramadhan Adretio","kelas":"X.7","fotoUrl":"https://drive.google.com/open?id=1zVi2VDfB1ZJCZnzAX3TsaT2A6bOlFQEi","dipelajari":"Papan arduino Uno","komponenIni":"Papan Arduino Uno, LED","komponenSebelum":"LED","projek":"Modul bluetooth","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 10:56:54.883","nama":"alfi khubi mauliati","kelas":"X.9","fotoUrl":"https://drive.google.com/open?id=1bHMABC3xnsxWLi-_t1wYBGXtw29fiO5F","dipelajari":"kayk mmbuat lampu sama mmbuat snesor jarak jauh","komponenIni":"Papan Arduino Uno, Laser, LED, Sensor Cahaya LDR, Modul Lampu Lalu Lintas Merah Kuning Hijau","komponenSebelum":"Papan Arduino Uno, Buzzer","projek":"belum dipikirkan","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 11:05:49.19","nama":"Muhammad ikhsan","kelas":"X.2","fotoUrl":"https://drive.google.com/open?id=1r4_kh4b2-SJLn1DPSNmAPxHyLoa9pWjk","dipelajari":"Membuat robot transpomer","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Sensor Cahaya LDR","komponenSebelum":"Papan Arduino Uno, Papan ESP8266, Sensor Suhu DHT11","projek":"Blm tahu","lama":"1 semester","ikut":"Ya","frekuensi":"2 atau 3 kali"},
+      {"timestamp":"2026-12-03 11:07:30.939","nama":"muhammad rifqi annafi","kelas":"X.5","fotoUrl":"https://drive.google.com/open?id=1Uxu6Uns6qEDayFmSs_E3XrMrWY0Pi5ZB","dipelajari":"lampu merah, suhu ruangan, sensor anti maling, sama sensor suara","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Smart Robot Cam, Motor Stepper, Layar TFT 2,4 inch Touchsreen, Laser, LED, Sensor Cahaya LDR, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Potensio, Sensor Ultrasonik, Button Switch / Tombol, Modul Lampu Lalu Lintas Merah Kuning Hijau","komponenSebelum":"Modul Lampu Lalu Lintas Merah Kuning Hijau","projek":"remot control","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 11:11:34.148","nama":"Lilis suryati","kelas":"X.8","fotoUrl":"https://drive.google.com/open?id=1lxOmwAqs6JoOLHq-9CkFc_Y_9CCZG7PG","dipelajari":"led berkedap kedip","komponenIni":"Papan Arduino Uno, Sensor Suhu DHT11","komponenSebelum":"LCD 1602 I2C","projek":"blm tau masih memikir nya lagi","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 11:13:44.002","nama":"dea lestari","kelas":"XII.4","fotoUrl":"https://drive.google.com/open?id=1AxyOTnE5e-LTj5CLQRduZg5OI3E5Sn_q","dipelajari":"bikin led,bikin robot","komponenIni":"Papan Arduino Uno, LED, Sensor Cahaya LDR, Sensor Suhu DHT11, Buzzer, Sensor Ultrasonik, Servo","komponenSebelum":"Papan Arduino Uno, Papan Arduino Nano, Smart Robot Cam, Laser, LED, Sensor Cahaya LDR, Buzzer, Sensor Ultrasonik, Modul Bluetooth, PIR Sensor, Modul Lampu Lalu Lintas Merah Kuning Hijau","projek":"mobil pembersih","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 11:14:08.111","nama":"Nurhafizzah","kelas":"X.8","fotoUrl":"https://drive.google.com/open?id=1ObCxS_9HofqSrfDqTIAnc9_JICSiOu3V","dipelajari":"led berkedap kedip","komponenIni":"Papan Arduino Uno, LED, LCD 1602 I2C","komponenSebelum":"Papan Arduino Uno","projek":"belum tau, masi di pikir kan, nanti saya pikir kan lagi","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 11:19:21.667","nama":"DHELONIX RISE WANDRI","kelas":"X.5","fotoUrl":"https://drive.google.com/open?id=17LDQfaG67YUPXQy7fb5Z-GxQ8Mf8iTOm","dipelajari":"cara bikin sensor ultra sonic dan yg lain","komponenIni":"Papan Arduino Uno, Sensor Ultrasonik","komponenSebelum":"Papan Arduino Uno, Papan ESP8266, Sensor Suhu DHT11","projek":"Saya ingin mempelajari cara membuat robot sederhana menggunakan Arduino, memahami sensor, merangkai komponen elektronik, dan membuat program agar robot dapat bergerak secara otomatis.","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 11:30:08.353","nama":"Suci ramadhani","kelas":"X.4","fotoUrl":"https://drive.google.com/open?id=12UutTGDeHl0XBhLS-pOumLH57ywL3dYH","dipelajari":"Membuat lampu,","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Papan ESP8266, Layar TFT 2,4 inch Touchsreen, LED, Servo","komponenSebelum":"Papan Arduino Uno, Papan Arduino Nano, Laser, LED","projek":"Membuat alat pendeteksi sentuhan","lama":"1 semester","ikut":"Ya","frekuensi":"2 atau 3 kali"},
+      {"timestamp":"2026-12-03 11:30:52.026","nama":"Naaila Faatiha","kelas":"X.3","fotoUrl":"https://drive.google.com/open?id=14zB-0LAH1wh7R6k8AUVgS7_0CsFc9gus","dipelajari":"saya mempelajari dasar-dasar robotik, mengenal berbagai komponen elektronik, memahami fungsi komponen, serta belajar mengenai cara kerja dan perakitan robot.","komponenIni":"Papan Arduino Uno, LED, Potensio, Sensor Ultrasonik, Servo, Modul Lampu Lalu Lintas Merah Kuning Hijau","komponenSebelum":"Papan Arduino Uno","projek":"smart home sederhana","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 11:56:58.234","nama":"M. RAFIF AL FATA","kelas":"X.2","fotoUrl":"https://drive.google.com/open?id=1GaVNOanKDcqSYQiSyXzx_PPtpO0XVQcv","dipelajari":"menggunakan kabel jumper, layar lcd, sensor dht, arduino uno, sensor ultrasonik, buzzer, papan roti","komponenIni":"Papan Arduino Uno, Smart Robot Cam, LED, Sensor Suhu DHT11, Buzzer, Sensor Ultrasonik, Modul Lampu Lalu Lintas Merah Kuning Hijau","komponenSebelum":"Papan Arduino Uno, Sensor Suhu DHT11, Buzzer, Modul Lampu Lalu Lintas Merah Kuning Hijau","projek":"belum tahu, belum diberi tahu oleh bapak","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 11:57:05.282","nama":"Muhammad Ibnu Abbas","kelas":"X.2","fotoUrl":"https://drive.google.com/open?id=1sZDcsoTNeGS7JaUDjfqaSbjOiq8uh8qb","dipelajari":"lampu led dan sensor suara","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Papan ESP8266, LED, Sensor Suhu DHT11, Joystick","komponenSebelum":"Papan Arduino Uno, Papan Arduino Nano, LED, Sensor Cahaya LDR, Sensor Suhu DHT11","projek":"dasar dasar nya dulu dan coding sederhana, karena saya sering berhalangan datang","lama":"1 semester","ikut":"Ya","frekuensi":"2 atau 3 kali"},
+      {"timestamp":"2026-12-03 12:48:48.659","nama":"Faiq Fathir Har","kelas":"X.10","fotoUrl":"https://drive.google.com/open?id=1g2NVLoP3a4_FkV7Gsht1mY4dZhlrwz_-","dipelajari":"Merakit, menggunakan arduino uno, sensor suhu dht11 dan lain lain","komponenIni":"Papan Arduino Uno, Relay, LED, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Potensio, Sensor Ultrasonik","komponenSebelum":"Papan Arduino Uno, Relay, LED, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Potensio, Sensor Ultrasonik","projek":"Mungkin kipas angin, atau power bank","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 12:48:56.376","nama":"Reza Aymam Hamadi","kelas":"XI.4","fotoUrl":"https://drive.google.com/open?id=1nNELiSIki55gW_7MqRO7dMqq4p-KcI69","dipelajari":"bebagai macam alat","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Papan ESP8266, Smart Robot Cam, Motor Stepper, Relay, Layar TFT 2,4 inch Touchsreen, Laser, LED, Sensor Cahaya LDR, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Sensor Ultrasonik, Servo, Joystick, Modul Lampu Lalu Lintas Merah Kuning Hijau","komponenSebelum":"Papan Arduino Uno, Papan Arduino Nano, Papan ESP8266, Smart Robot Cam, Layar TFT 2,4 inch Touchsreen, Laser, LED, Sensor Cahaya LDR, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Sensor Ultrasonik, Servo, Modul Lampu Lalu Lintas Merah Kuning Hijau","projek":"buat mobil","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 12:53:41.02","nama":"Idris latif","kelas":"X.8","fotoUrl":"https://drive.google.com/open?id=1tYGkWL5EkWOhgospYeXe2wckmU9DY7cL","dipelajari":"belajar tentang coding","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, LED, Remode Control","komponenSebelum":"Papan Arduino Uno, Papan Arduino Nano, LED","projek":"membuat mobil remod control","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 12:55:57.354","nama":"CHIKA MARSELLY","kelas":"X.8","fotoUrl":"https://drive.google.com/open?id=1J4et4O_46RBMUqKkFMpW-fzcRbWyUv2m","dipelajari":"membuat sensor cahaya","komponenIni":"Papan Arduino Uno, Motor Stepper, Sensor Cahaya LDR","komponenSebelum":"Laser","projek":"saya akan mempelajari tentang sensor sensor pada sementer depan","lama":"1 semester","ikut":"Ya","frekuensi":"2 atau 3 kali"},
+      {"timestamp":"2026-12-03 12:58:58.15","nama":"LATIFA IRSA","kelas":"X.4","fotoUrl":"https://drive.google.com/open?id=17afkUt3aBsdmHSDfXWJFgLrymgTDf7Jt","dipelajari":"Arduino LED, menyalakan 3 LED bergantian, sensor DHT11, belajar LCD 1602 12IC, sensor HC-SR04, program sensor jarak LCD LED, buzzer","komponenIni":"Papan Arduino Uno, Relay, LED, Sensor Cahaya LDR, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer","komponenSebelum":"Papan Arduino Uno, LED, Sensor Suhu DHT11","projek":"Layer TFT 2,4 inch Touchsreen","lama":"1 semester","ikut":"Ya","frekuensi":"1 kali"},
+      {"timestamp":"2026-12-03 13:07:07.414","nama":"Muhammad Taufiq Asyiddiq","kelas":"X.1","fotoUrl":"https://drive.google.com/open?id=1P3TxBggoXJdsoXdmcaK_-eQP-Df--BZL","dipelajari":"Cara mengoperasikan papan Arduino uno","komponenIni":"Papan Arduino Uno","komponenSebelum":"Joystick","projek":"Tempat sampah otomatis","lama":"1 semester","ikut":"Ya","frekuensi":"2 atau 3 kali"},
+      {"timestamp":"2026-12-03 13:10:21.092","nama":"Khofifah azzahra","kelas":"X.9","fotoUrl":"https://drive.google.com/open?id=1wDcEap5Tc3NzkDo7Ua7KBzDBPUzzEfaq","dipelajari":"penggunaan arduino uno dan pemrogramannya. materi yang dipelajari pengenalan komponen elektronik seperi LED, buzzer, potensiometer, penggunaan sensor DHT11 untuk membaca suhu dan kelembapan, serta penggunaan LCD 1602 dengan dan tanpa modul I2C. membuat program penghitung angka secara otomatis","komponenIni":"Papan Arduino Uno, LED, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Potensio, Sensor Ultrasonik","komponenSebelum":"Papan Arduino Uno, LED","projek":"Alat penyiram tanaman otomatis (dimana cara kerjanya ketika tanah kering otomatis pompa menyala)","lama":"1 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
+      {"timestamp":"2026-12-03 13:25:21.084","nama":"Muhammad ikhsan","kelas":"X.2","fotoUrl":"https://drive.google.com/open?id=10hCD0TN9T1WQ9pUncqTX6wP1jm0zJZdO","dipelajari":"Membuat robot transpormer","komponenIni":"Papan Arduino Uno, Sensor Cahaya LDR, Modul Lampu Lalu Lintas Merah Kuning Hijau","komponenSebelum":"Papan Arduino Uno, Papan Arduino Nano, Papan ESP8266, Modul Lampu Lalu Lintas Merah Kuning Hijau","projek":"Blm tahu","lama":"1 semester","ikut":"Ya","frekuensi":"2 atau 3 kali"}
+    ];
+
+    // State Global Aplikasi
+    let allData = [];
+    let filteredData = [];
+    let currentTab = 'ringkasan';
+    let directoryViewMode = 'grid';
+    let charts = { kelas: null, kehadiran: null, topKomponen: null };
+
+    // Palet warna avatar yang harmonis dengan tema
+    const AVATAR_GRADIENTS = [
+      'from-cyan-500 to-blue-600',
+      'from-amber-500 to-orange-600',
+      'from-emerald-500 to-teal-700',
+      'from-indigo-500 to-purple-700',
+      'from-sky-500 to-indigo-600',
+      'from-rose-500 to-pink-700'
+    ];
+
+    // Normalisasi & Pemrosesan Record
+    function normalizeRecord(raw, idx) {
+      const namaClean = (raw.nama || '').trim();
+      const kelasClean = (raw.kelas || '').trim().toUpperCase();
+      let tingkat = 'Lainnya';
+      if (kelasClean.startsWith('XII')) tingkat = 'XII';
+      else if (kelasClean.startsWith('XI')) tingkat = 'XI';
+      else if (kelasClean.startsWith('X')) tingkat = 'X';
+
+      // Parse daftar komponen dipisahkan koma (hati-hati dengan "Layar TFT 2,4 inch Touchsreen")
+      const parseComps = (str) => {
+        if (!str || str.trim() === '-' || str.trim() === '') return [];
+        // Lindungi koma desimal pada "2,4" sebelum split
+        const safeStr = str.replace(/2,4/g, '2__4');
+        return safeStr
+          .split(',')
+          .map(item => item.replace(/2__4/g, '2,4').replace(/\s+/g, ' ').trim())
+          .filter(Boolean);
+      };
+
+      const listIni = parseComps(raw.komponenIni);
+      const listSebelum = parseComps(raw.komponenSebelum);
+      const setSebelum = new Set(listSebelum.map(c => c.toLowerCase()));
+      const listBaru = listIni.filter(c => !setSebelum.has(c.toLowerCase()));
+
+      const isTest = namaClean.toLowerCase() === 'tes' || namaClean.toLowerCase() === 'test';
+
+      return {
+        id: idx + 1,
+        timestamp: (raw.timestamp || '').trim(),
+        nama: namaClean,
+        kelas: kelasClean,
+        tingkat,
+        fotoUrl: (raw.fotoUrl || '').trim(),
+        dipelajari: (raw.dipelajari || '-').trim(),
+        komponenIniRaw: (raw.komponenIni || '').trim(),
+        komponenSebelumRaw: (raw.komponenSebelum || '').trim(),
+        listIni,
+        listSebelum,
+        listBaru,
+        projek: (raw.projek || '-').trim(),
+        lama: (raw.lama || '-').trim(),
+        ikut: (raw.ikut || 'Ya').trim(),
+        frekuensi: (raw.frekuensi || '-').trim(),
+        isTest,
+        avatarGradient: AVATAR_GRADIENTS[idx % AVATAR_GRADIENTS.length]
+      };
+    }
+
+    // Inisialisasi Data
+    function initData(sourceArray) {
+      allData = sourceArray.map((item, idx) => normalizeRecord(item, idx));
+      document.getElementById('totalCountText').textContent = allData.length;
+      document.getElementById('datasetBadge').textContent = `TA 2026/2027 • ${allData.length} Record`;
+      applyFilters();
+    }
+
+    // Fungsi Helper: Inisial Nama
+    function getInitials(name) {
+      if (!name) return '?';
+      const parts = name.replace(/[^a-zA-Z\s]/g, '').trim().split(/\s+/);
+      if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    // Fungsi Helper: Escape HTML untuk keamanan XSS
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Notifikasi Toast
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+        info: 'bg-slate-900/95 border-cyan-500/50 text-cyan-200'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i data-lucide="info" class="w-4 h-4 shrink-0"></i><span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons();
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // Filter Global
+    function applyFilters() {
+      const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      const kelasFilter = document.getElementById('filterKelas').value;
+      const lamaFilter = document.getElementById('filterLama').value;
+      const frekFilter = document.getElementById('filterFrekuensi').value;
+      const hideTest = document.getElementById('hideTestCheckbox').checked;
+
+      // Toggle tombol clear search
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (query.length > 0) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+
+      filteredData = allData.filter(item => {
+        if (hideTest && item.isTest) return false;
+        if (kelasFilter !== 'ALL' && item.tingkat !== kelasFilter) return false;
+        if (lamaFilter !== 'ALL' && item.lama.toLowerCase() !== lamaFilter.toLowerCase()) return false;
+        if (frekFilter !== 'ALL' && item.frekuensi.toLowerCase() !== frekFilter.toLowerCase()) return false;
+
+        if (query) {
+          const searchable = [
+            item.nama,
+            item.kelas,
+            item.dipelajari,
+            item.komponenIniRaw,
+            item.komponenSebelumRaw,
+            item.projek
+          ].join(' ').toLowerCase();
+          if (!searchable.includes(query)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('filteredCountText').textContent = filteredData.length;
+      renderAllViews();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      applyFilters();
+    }
+
+    function resetAllFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('filterKelas').value = 'ALL';
+      document.getElementById('filterLama').value = 'ALL';
+      document.getElementById('filterFrekuensi').value = 'ALL';
+      document.getElementById('hideTestCheckbox').checked = true;
+      applyFilters();
+      showToast('Semua filter dikembalikan ke pengaturan awal.', 'info');
+    }
+
+    // Navigasi Tab
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('tab-active'));
+      document.getElementById(`tab-btn-${tabName}`).classList.add('tab-active');
+
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-content-${tabName}`).classList.remove('hidden');
+
+      if (tabName === 'ringkasan') {
+        renderCharts();
+      }
+      lucide.createIcons();
+    }
+
+    // Render Semua Tampilan
+    function renderAllViews() {
+      renderSummaryKPIs();
+      renderCharts();
+      renderDirectory();
+      renderComponentAnalysis();
+      renderProjectCategories();
+      lucide.createIcons();
+    }
+
+    // ==================== RENDER TAB 1: KPI & GRAFIK ====================
+    function renderSummaryKPIs() {
+      const total = filteredData.length;
+      const countX = filteredData.filter(d => d.tingkat === 'X').length;
+      const countXI = filteredData.filter(d => d.tingkat === 'XI').length;
+      const countXII = filteredData.filter(d => d.tingkat === 'XII').length;
+
+      const tinggi = filteredData.filter(d => d.frekuensi === '4 kali atau lebih').length;
+      const persenTinggi = total > 0 ? Math.round((tinggi / total) * 100) : 0;
+
+      const uniqueComps = new Set();
+      let totalKompCount = 0;
+      let totalBaruCount = 0;
+
+      filteredData.forEach(d => {
+        totalKompCount += d.listIni.length;
+        totalBaruCount += d.listBaru.length;
+        d.listIni.forEach(c => uniqueComps.add(c));
+      });
+
+      const rataKomp = total > 0 ? (totalKompCount / total).toFixed(1) : '0';
+      const rataBaru = total > 0 ? (totalBaruCount / total).toFixed(1) : '0';
+
+      document.getElementById('kpiTotalAnggota').textContent = total;
+      document.getElementById('kpiKelasBreakdown').textContent = `Kelas X: ${countX} • Kelas XI: ${countXI} • Kelas XII: ${countXII}`;
+      document.getElementById('kpiKehadiranTinggi').textContent = tinggi;
+      document.getElementById('kpiKehadiranPersen').textContent = `(${persenTinggi}%)`;
+      document.getElementById('kpiTotalKomponen').textContent = uniqueComps.size;
+      document.getElementById('kpiRataKomponen').textContent = rataKomp;
+      document.getElementById('kpiKomponenBaruInfo').textContent = `Rata-rata +${rataBaru} komponen baru/anggota`;
+    }
+
+    function renderCharts() {
+      Chart.defaults.color = '#94a3b8';
+      Chart.defaults.font.family = "'Inter', sans-serif";
+
+      // 1. Chart Distribusi Tingkat Kelas
+      const countX = filteredData.filter(d => d.tingkat === 'X').length;
+      const countXI = filteredData.filter(d => d.tingkat === 'XI').length;
+      const countXII = filteredData.filter(d => d.tingkat === 'XII').length;
+
+      const ctxKelas = document.getElementById('chartKelas').getContext('2d');
+      if (charts.kelas) charts.kelas.destroy();
+      charts.kelas = new Chart(ctxKelas, {
+        type: 'doughnut',
+        data: {
+          labels: ['Kelas X', 'Kelas XI', 'Kelas XII'],
+          datasets: [{
+            data: [countX, countXI, countXII],
+            backgroundColor: ['#06b6d4', '#f59e0b', '#6366f1'],
+            borderColor: '#0b1426',
+            borderWidth: 3,
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { padding: 18, usePointStyle: true, pointStyle: 'circle', color: '#e2e8f0' }
+            }
+          }
+        }
+      });
+
+      // 2. Chart Intensitas Kehadiran
+      const frekLabels = ['4 kali atau lebih', '2 atau 3 kali', '1 kali'];
+      const frekCounts = frekLabels.map(lbl => filteredData.filter(d => d.frekuensi === lbl).length);
+
+      const ctxKehadiran = document.getElementById('chartKehadiran').getContext('2d');
+      if (charts.kehadiran) charts.kehadiran.destroy();
+      charts.kehadiran = new Chart(ctxKehadiran, {
+        type: 'bar',
+        data: {
+          labels: frekLabels,
+          datasets: [{
+            label: 'Jumlah Anggota',
+            data: frekCounts,
+            backgroundColor: ['rgba(16, 185, 129, 0.8)', 'rgba(6, 182, 212, 0.8)', 'rgba(245, 158, 11, 0.8)'],
+            borderColor: ['#10b981', '#06b6d4', '#f59e0b'],
+            borderWidth: 1.5,
+            borderRadius: 10,
+            barThickness: 44
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { stepSize: 2, color: '#94a3b8' },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' }
+            },
+            x: {
+              ticks: { color: '#e2e8f0', font: { weight: '600' } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+
+      // 3. Chart Top 10 Komponen (Semester Ini vs Sebelum Semester Ini)
+      const compMap = {};
+      filteredData.forEach(d => {
+        d.listIni.forEach(c => {
+          if (!compMap[c]) compMap[c] = { name: c, ini: 0, sebelum: 0 };
+          compMap[c].ini += 1;
+        });
+        d.listSebelum.forEach(c => {
+          if (!compMap[c]) compMap[c] = { name: c, ini: 0, sebelum: 0 };
+          compMap[c].sebelum += 1;
+        });
+      });
+
+      const top10 = Object.values(compMap)
+        .sort((a, b) => b.ini - a.ini || b.sebelum - a.sebelum)
+        .slice(0, 10);
+
+      const ctxTop = document.getElementById('chartTopKomponen').getContext('2d');
+      if (charts.topKomponen) charts.topKomponen.destroy();
+      charts.topKomponen = new Chart(ctxTop, {
+        type: 'bar',
+        data: {
+          labels: top10.map(item => item.name),
+          datasets: [
+            {
+              label: 'Semester Ini',
+              data: top10.map(item => item.ini),
+              backgroundColor: 'rgba(6, 182, 212, 0.85)',
+              borderColor: '#06b6d4',
+              borderWidth: 1,
+              borderRadius: 6
+            },
+            {
+              label: 'Sebelum Semester Ini',
+              data: top10.map(item => item.sebelum),
+              backgroundColor: 'rgba(245, 158, 11, 0.8)',
+              borderColor: '#f59e0b',
+              borderWidth: 1,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { stepSize: 2, color: '#94a3b8' },
+              grid: { color: 'rgba(148, 163, 184, 0.1)' }
+            },
+            y: {
+              ticks: { color: '#e2e8f0', font: { size: 11 } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // ==================== RENDER TAB 2: DIREKTORI ANGGOTA ====================
+    function setDirectoryView(mode) {
+      directoryViewMode = mode;
+      const btnGrid = document.getElementById('btnViewGrid');
+      const btnTable = document.getElementById('btnViewTable');
+      if (mode === 'grid') {
+        btnGrid.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition cursor-pointer';
+        btnTable.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+      } else {
+        btnTable.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition cursor-pointer';
+        btnGrid.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer';
+      }
+      renderDirectory();
+    }
+
+    function getAttendanceBadgeClass(frek) {
+      if (frek === '4 kali atau lebih') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      if (frek === '2 atau 3 kali') return 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
+      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+    }
+
+    function renderDirectory() {
+      const gridEl = document.getElementById('directoryGrid');
+      const tableWrap = document.getElementById('directoryTableWrapper');
+      const tableBody = document.getElementById('directoryTableBody');
+      const emptyEl = document.getElementById('directoryEmpty');
+
+      if (filteredData.length === 0) {
+        emptyEl.classList.remove('hidden');
+        gridEl.classList.add('hidden');
+        tableWrap.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+
+      if (directoryViewMode === 'grid') {
+        gridEl.classList.remove('hidden');
+        tableWrap.classList.add('hidden');
+
+        gridEl.innerHTML = filteredData.map(member => {
+          const initials = getInitials(member.nama);
+          const badgeClass = getAttendanceBadgeClass(member.frekuensi);
+          return `
+            <article onclick="openMemberModal(${member.id})" class="glass-panel rounded-2xl p-5 flex flex-col justify-between hover:border-cyan-400/50 hover:-translate-y-0.5 transition duration-200 cursor-pointer group">
+              <div>
+                <!-- Header Kartu -->
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${member.avatarGradient} flex items-center justify-center text-sm font-extrabold text-white shadow-md shrink-0">
+                      ${initials}
+                    </div>
+                    <div class="min-w-0">
+                      <h3 class="text-sm sm:text-base font-bold text-white truncate group-hover:text-cyan-300 transition" title="${escapeHTML(member.nama)}">
+                        ${escapeHTML(member.nama)}
+                      </h3>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                          ${escapeHTML(member.kelas)}
+                        </span>
+                        <span class="px-2 py-0.5 text-[11px] rounded-md bg-slate-800 text-slate-300">
+                          ${escapeHTML(member.lama)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Badge Kehadiran & Jumlah Komponen -->
+                <div class="mt-3.5 flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-1 text-[11px] font-medium rounded-lg border ${badgeClass}">
+                    Hadir: ${escapeHTML(member.frekuensi)}
+                  </span>
+                  <span class="px-2.5 py-1 text-[11px] font-mono font-semibold rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                    ${member.listIni.length} Komponen (+${member.listBaru.length} baru)
+                  </span>
+                </div>
+
+                <!-- Materi Dipelajari -->
+                <div class="mt-4 pt-3 border-t border-slate-800/80 space-y-2.5 text-xs">
+                  <div>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Dipelajari Semester Ini:</span>
+                    <p class="text-slate-200 line-clamp-2 mt-0.5">${escapeHTML(member.dipelajari)}</p>
+                  </div>
+                  <div>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-400/90 block">Rencana Projek:</span>
+                    <p class="text-slate-300 line-clamp-2 mt-0.5">${escapeHTML(member.projek)}</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Footer Tombol Aksi -->
+              <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center gap-2" onclick="event.stopPropagation()">
+                <a href="${escapeHTML(member.fotoUrl)}" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
+                  <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                  <span>Buka Foto Drive</span>
+                </a>
+                <button onclick="openMemberModal(${member.id})" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500 hover:text-slate-950 text-cyan-300 border border-cyan-500/30 transition cursor-pointer">
+                  <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                  <span>Detail Profil</span>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      } else {
+        gridEl.classList.add('hidden');
+        tableWrap.classList.remove('hidden');
+
+        tableBody.innerHTML = filteredData.map((member, idx) => {
+          const badgeClass = getAttendanceBadgeClass(member.frekuensi);
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-3.5 px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
+              <td class="py-3.5 px-4">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-xl bg-gradient-to-br ${member.avatarGradient} flex items-center justify-center text-xs font-bold text-white shrink-0">
+                    ${getInitials(member.nama)}
+                  </div>
+                  <div>
+                    <div class="font-semibold text-white">${escapeHTML(member.nama)}</div>
+                    <span class="text-[11px] font-mono text-cyan-300">${escapeHTML(member.kelas)}</span>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="text-xs text-slate-300 mb-1">${escapeHTML(member.lama)}</div>
+                <span class="px-2 py-0.5 text-[11px] rounded-md border ${badgeClass}">${escapeHTML(member.frekuensi)}</span>
+              </td>
+              <td class="py-3.5 px-4 max-w-xs">
+                <p class="text-xs text-slate-300 line-clamp-2">${escapeHTML(member.dipelajari)}</p>
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 font-mono text-xs font-semibold">
+                  ${member.listIni.length} <span class="text-emerald-400">(+${member.listBaru.length})</span>
+                </span>
+              </td>
+              <td class="py-3.5 px-4 max-w-xs">
+                <p class="text-xs text-slate-300 line-clamp-2">${escapeHTML(member.projek)}</p>
+              </td>
+              <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <a href="${escapeHTML(member.fotoUrl)}" target="_blank" rel="noopener noreferrer" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 transition" title="Buka Foto Drive">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                  </a>
+                  <button onclick="openMemberModal(${member.id})" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500 hover:text-slate-950 text-cyan-300 text-xs font-semibold transition cursor-pointer">
+                    Detail
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    // ==================== RENDER TAB 3: ANALISIS KOMPONEN ====================
+    function renderComponentAnalysis() {
+      const compFilter = (document.getElementById('componentSearchInput')?.value || '').toLowerCase().trim();
+      const totalMembers = filteredData.length;
+      const statsMap = {};
+
+      filteredData.forEach(member => {
+        const setSebelum = new Set(member.listSebelum.map(c => c.toLowerCase()));
+        member.listIni.forEach(comp => {
+          if (!statsMap[comp]) {
+            statsMap[comp] = { name: comp, iniMembers: [], sebelumCount: 0 };
+          }
+          statsMap[comp].iniMembers.push({
+            id: member.id,
+            nama: member.nama,
+            kelas: member.kelas,
+            isNew: !setSebelum.has(comp.toLowerCase())
+          });
+        });
+
+        member.listSebelum.forEach(comp => {
+          if (!statsMap[comp]) {
+            statsMap[comp] = { name: comp, iniMembers: [], sebelumCount: 0 };
+          }
+          statsMap[comp].sebelumCount += 1;
+        });
+      });
+
+      let list = Object.values(statsMap).sort((a, b) => b.iniMembers.length - a.iniMembers.length || b.sebelumCount - a.sebelumCount);
+      if (compFilter) {
+        list = list.filter(c => c.name.toLowerCase().includes(compFilter));
+      }
+
+      const tbody = document.getElementById('componentTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 text-xs">Tidak ada data komponen yang cocok.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map((comp, idx) => {
+        const countIni = comp.iniMembers.length;
+        const pct = totalMembers > 0 ? Math.round((countIni / totalMembers) * 100) : 0;
+        const diff = countIni - comp.sebelumCount;
+        const diffBadge = diff > 0
+          ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 font-mono text-xs font-semibold">+${diff} anggota</span>`
+          : diff === 0
+            ? `<span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-400 font-mono text-xs">0</span>`
+            : `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 font-mono text-xs">${diff}</span>`;
+
+        const safeName = comp.name.replace(/'/g, "\\'");
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3.5 px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
+            <td class="py-3.5 px-4 font-semibold text-white">${escapeHTML(comp.name)}</td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-3">
+                <div class="w-24 sm:w-32 h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full" style="width: ${pct}%"></div>
+                </div>
+                <span class="font-mono text-xs text-cyan-300 font-semibold">${countIni} (${pct}%)</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-center font-mono text-xs text-amber-300">${comp.sebelumCount}</td>
+            <td class="py-3.5 px-4 text-center">${diffBadge}</td>
+            <td class="py-3.5 px-4 text-right">
+              <button onclick="openComponentModal('${safeName}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-cyan-300 border border-slate-700 text-xs font-semibold transition cursor-pointer">
+                <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                <span>Lihat Anggota (${countIni})</span>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== RENDER TAB 4: RENCANA PROJEK ====================
+    function categorizeProject(projekText) {
+      const p = (projekText || '').toLowerCase().trim();
+      if (!p || p === '-' || p.includes('belum') || p.includes('blm') || p.includes('serah') || p.includes('di arahkan') || p.includes('diarahkan') || p.includes('gdhs')) {
+        return 'Belum Menentukan / Menunggu Arahan';
+      }
+      if (p.includes('mobil') || p.includes('remot') || p.includes('remod') || p.includes('robot') || p.includes('bergerak') || p.includes('servo')) {
+        return 'Kendaraan, Robotik & Mobil RC';
+      }
+      if (p.includes('smart home') || p.includes('sampah') || p.includes('penyiram') || p.includes('kipas') || p.includes('power bank') || p.includes('lampu lalu lintas')) {
+        return 'Otomasi & Smart Home';
+      }
+      if (p.includes('sensor') || p.includes('sentuhan') || p.includes('bluetooth')) {
+        return 'Sensor, Konektivitas & Keamanan';
+      }
+      return 'Eksplorasi Komponen & Coding';
+    }
+
+    function renderProjectCategories() {
+      const metaCategories = [
+        {
+          title: 'Kendaraan, Robotik & Mobil RC',
+          desc: 'Projek berbasis penggerak motor, servo, robot kamera, dan kendali jarak jauh',
+          icon: 'car',
+          accent: 'text-cyan-400 bg-cyan-500/15 border-cyan-500/30'
+        },
+        {
+          title: 'Otomasi & Smart Home',
+          desc: 'Sistem otomatis cerdas seperti smart home, tempat sampah otomatis, dan penyiram tanaman',
+          icon: 'home',
+          accent: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30'
+        },
+        {
+          title: 'Sensor, Konektivitas & Keamanan',
+          desc: 'Eksperimen modul sensor deteksi sentuhan, komunikasi Bluetooth, dan pemantauan lingkungan',
+          icon: 'radio',
+          accent: 'text-indigo-400 bg-indigo-500/15 border-indigo-500/30'
+        },
+        {
+          title: 'Eksplorasi Komponen & Coding',
+          desc: 'Pendalaman pemrograman Arduino dasar, antarmuka layar TFT, dan rangkaian elektronika',
+          icon: 'code-2',
+          accent: 'text-amber-400 bg-amber-500/15 border-amber-500/30'
+        },
+        {
+          title: 'Belum Menentukan / Menunggu Arahan',
+          desc: 'Anggota yang masih dalam tahap diskusi atau membutuhkan bimbingan topik dari pembina/kating',
+          icon: 'help-circle',
+          accent: 'text-slate-300 bg-slate-700/40 border-slate-600/40'
+        }
+      ];
+
+      const grouped = {};
+      metaCategories.forEach(c => grouped[c.title] = []);
+
+      filteredData.forEach(member => {
+        const cat = categorizeProject(member.projek);
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(member);
+      });
+
+      const container = document.getElementById('projectCategoriesContainer');
+      container.innerHTML = metaCategories.map(cat => {
+        const members = grouped[cat.title] || [];
+        return `
+          <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-800">
+                <div class="flex items-start gap-3">
+                  <div class="p-2.5 rounded-xl border ${cat.accent} shrink-0">
+                    <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h3 class="text-sm sm:text-base font-bold text-white">${cat.title}</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">${cat.desc}</p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono text-xs font-bold text-white shrink-0">
+                  ${members.length} Siswa
+                </span>
+              </div>
+
+              <div class="mt-3.5 space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                ${members.length === 0
+                  ? `<p class="text-xs text-slate-500 italic py-4 text-center">Tidak ada anggota dalam kategori ini pada filter saat ini.</p>`
+                  : members.map(m => `
+                      <div onclick="openMemberModal(${m.id})" class="p-3 rounded-xl bg-slate-900/70 hover:bg-slate-800/90 border border-slate-800/90 hover:border-cyan-500/40 transition cursor-pointer flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2">
+                            <span class="font-semibold text-xs sm:text-sm text-white truncate">${escapeHTML(m.nama)}</span>
+                            <span class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-cyan-500/15 text-cyan-300 shrink-0">${escapeHTML(m.kelas)}</span>
+                          </div>
+                          <p class="text-xs text-slate-300 mt-1 leading-relaxed">"${escapeHTML(m.projek)}"</p>
+                        </div>
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 shrink-0 mt-1"></i>
+                      </div>
+                    `).join('')
+                }
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== MODAL DETAIL ANGGOTA ====================
+    function openMemberModal(memberId) {
+      const m = allData.find(item => item.id === memberId);
+      if (!m) return;
+
+      const avatar = document.getElementById('modalAvatar');
+      avatar.className = `w-12 h-12 rounded-2xl bg-gradient-to-br ${m.avatarGradient} flex items-center justify-center text-base font-extrabold text-white shadow-md shrink-0`;
+      avatar.textContent = getInitials(m.nama);
+
+      document.getElementById('modalNama').textContent = m.nama;
+      document.getElementById('modalKelas').textContent = `Kelas ${m.kelas}`;
+      document.getElementById('modalLama').textContent = `Lama: ${m.lama}`;
+      document.getElementById('modalFrekuensi').textContent = `Kehadiran: ${m.frekuensi}`;
+      document.getElementById('modalTimestamp').textContent = m.timestamp || '-';
+      document.getElementById('modalFotoLink').href = m.fotoUrl || '#';
+      document.getElementById('modalDipelajari').textContent = m.dipelajari || '-';
+      document.getElementById('modalProjek').textContent = m.projek || '-';
+
+      document.getElementById('modalCountIni').textContent = m.listIni.length;
+      document.getElementById('modalCountSebelum').textContent = m.listSebelum.length;
+
+      const setSebelum = new Set(m.listSebelum.map(c => c.toLowerCase()));
+      const iniContainer = document.getElementById('modalKomponenIniList');
+      if (m.listIni.length === 0) {
+        iniContainer.innerHTML = `<span class="text-xs text-slate-500 italic">Tidak ada data komponen semester ini.</span>`;
+      } else {
+        iniContainer.innerHTML = m.listIni.map(comp => {
+          const isNew = !setSebelum.has(comp.toLowerCase());
+          if (isNew) {
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-200 border border-emerald-500/40">
+              <i data-lucide="sparkles" class="w-3 h-3 text-emerald-400"></i> ${escapeHTML(comp)}
+            </span>`;
+          }
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-cyan-500/15 text-cyan-200 border border-cyan-500/30">
+            <i data-lucide="check" class="w-3 h-3 text-cyan-400"></i> ${escapeHTML(comp)}
+          </span>`;
+        }).join('');
+      }
+
+      const sebelumContainer = document.getElementById('modalKomponenSebelumList');
+      if (m.listSebelum.length === 0) {
+        sebelumContainer.innerHTML = `<span class="text-xs text-slate-500 italic">Belum ada komponen yang dikuasai sebelum semester ini.</span>`;
+      } else {
+        sebelumContainer.innerHTML = m.listSebelum.map(comp => `
+          <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs bg-amber-500/15 text-amber-200 border border-amber-500/30">
+            ${escapeHTML(comp)}
+          </span>
+        `).join('');
+      }
+
+      const modal = document.getElementById('memberModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeMemberModal() {
+      const modal = document.getElementById('memberModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ==================== MODAL ANGGOTA PER KOMPONEN ====================
+    function openComponentModal(compName) {
+      document.getElementById('compModalTitle').textContent = compName;
+      const matchingMembers = filteredData.filter(m =>
+        m.listIni.some(c => c.toLowerCase() === compName.toLowerCase())
+      );
+      document.getElementById('compModalCount').textContent = matchingMembers.length;
+
+      const listEl = document.getElementById('compModalMemberList');
+      if (matchingMembers.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Tidak ada anggota yang cocok.</p>`;
+      } else {
+        listEl.innerHTML = matchingMembers.map(m => {
+          const isNew = !m.listSebelum.some(c => c.toLowerCase() === compName.toLowerCase());
+          return `
+            <div class="py-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br ${m.avatarGradient} flex items-center justify-center text-xs font-bold text-white">
+                  ${getInitials(m.nama)}
+                </div>
+                <div>
+                  <div class="text-sm font-semibold text-white">${escapeHTML(m.nama)}</div>
+                  <div class="text-xs text-slate-400 font-mono">${escapeHTML(m.kelas)} • ${escapeHTML(m.frekuensi)}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                ${isNew
+                  ? `<span class="px-2 py-0.5 rounded-full text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Baru Dikuasai</span>`
+                  : `<span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-800 text-slate-300">Sudah Dikenal</span>`
+                }
+                <button onclick="closeComponentModal(); openMemberModal(${m.id});" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500 hover:text-slate-950 text-cyan-300 text-xs font-semibold transition cursor-pointer">
+                  Profil
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const modal = document.getElementById('componentModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeComponentModal() {
+      const modal = document.getElementById('componentModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ==================== PARSER CSV BAWAAN & EXPORT ====================
+    function parseCSVText(text) {
+      const rows = [];
+      let currentRow = [];
+      let currentVal = '';
+      let insideQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const nextChar = text[i + 1];
+
+        if (char === '"') {
+          if (insideQuotes && nextChar === '"') {
+            currentVal += '"';
+            i++;
+          } else {
+            insideQuotes = !insideQuotes;
+          }
+        } else if (char === ',' && !insideQuotes) {
+          currentRow.push(currentVal);
+          currentVal = '';
+        } else if ((char === '\r' || char === '\n') && !insideQuotes) {
+          if (char === '\r' && nextChar === '\n') i++;
+          currentRow.push(currentVal);
+          if (currentRow.some(cell => cell.trim() !== '')) {
+            rows.push(currentRow);
+          }
+          currentRow = [];
+          currentVal = '';
+        } else {
+          currentVal += char;
+        }
+      }
+      if (currentVal.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentVal);
+        if (currentRow.some(cell => cell.trim() !== '')) rows.push(currentRow);
+      }
+      return rows;
+    }
+
+    document.getElementById('csvFileInput').addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          const rows = parseCSVText(evt.target.result);
+          if (rows.length < 2) {
+            showToast('File CSV kosong atau format tidak valid.', 'error');
+            return;
+          }
+          const headers = rows[0].map(h => h.toLowerCase().trim());
+          const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+
+          const idxTime = findCol(['timestamp', 'waktu']);
+          const idxNama = findCol(['nama']);
+          const idxKelas = findCol(['kelas']);
+          const idxFoto = findCol(['foto']);
+          const idxDipelajari = findCol(['dipelajari']);
+          const idxKompIni = findCol(['pada semester ini']);
+          const idxKompSebelum = findCol(['sebelum semester ini']);
+          const idxProjek = findCol(['projek', 'proyek']);
+          const idxLama = findCol(['berapa lama']);
+          const idxIkut = findCol(['apakah pada semester ini']);
+          const idxFrek = findCol(['berapa kali']);
+
+          if (idxNama === -1 || idxKelas === -1) {
+            showToast('Kolom NAMA atau KELAS tidak ditemukan dalam CSV.', 'error');
+            return;
+          }
+
+          const parsedRecords = rows.slice(1).map(r => ({
+            timestamp: idxTime !== -1 ? (r[idxTime] || '') : '',
+            nama: r[idxNama] || 'Tanpa Nama',
+            kelas: r[idxKelas] || '-',
+            fotoUrl: idxFoto !== -1 ? (r[idxFoto] || '') : '',
+            dipelajari: idxDipelajari !== -1 ? (r[idxDipelajari] || '-') : '-',
+            komponenIni: idxKompIni !== -1 ? (r[idxKompIni] || '') : '',
+            komponenSebelum: idxKompSebelum !== -1 ? (r[idxKompSebelum] || '') : '',
+            projek: idxProjek !== -1 ? (r[idxProjek] || '-') : '-',
+            lama: idxLama !== -1 ? (r[idxLama] || '1 semester') : '1 semester',
+            ikut: idxIkut !== -1 ? (r[idxIkut] || 'Ya') : 'Ya',
+            frekuensi: idxFrek !== -1 ? (r[idxFrek] || '-') : '-'
+          }));
+
+          initData(parsedRecords);
+          document.getElementById('btnResetData').classList.remove('hidden');
+          showToast(`Berhasil memuat ${parsedRecords.length} data anggota dari CSV baru!`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal memproses file CSV. Periksa kembali format file Anda.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    function resetDefaultData() {
+      initData(RAW_DATA);
+      document.getElementById('btnResetData').classList.add('hidden');
+      showToast('Data dikembalikan ke 30 data awal Robotik SMANSA 2026/2027.', 'info');
+    }
+
+    function exportFilteredCSV() {
+      if (filteredData.length === 0) {
+        showToast('Tidak ada data untuk di-export.', 'error');
+        return;
+      }
+      const headers = [
+        'Timestamp',
+        'NAMA',
+        'KELAS',
+        'FOTO DIRI',
+        'Materi Dipelajari Semester Ini',
+        'Komponen Semester Ini',
+        'Komponen Sebelum Semester Ini',
+        'Rencana Projek Semester Depan',
+        'Lama Mengikuti',
+        'Mengikuti Kegiatan Mingguan',
+        'Frekuensi Kehadiran'
+      ];
+
+      const escapeCSV = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
+
+      const csvLines = [
+        headers.join(','),
+        ...filteredData.map(m => [
+          escapeCSV(m.timestamp),
+          escapeCSV(m.nama),
+          escapeCSV(m.kelas),
+          escapeCSV(m.fotoUrl),
+          escapeCSV(m.dipelajari),
+          escapeCSV(m.komponenIniRaw),
+          escapeCSV(m.komponenSebelumRaw),
+          escapeCSV(m.projek),
+          escapeCSV(m.lama),
+          escapeCSV(m.ikut),
+          escapeCSV(m.frekuensi)
+        ].join(','))
+      ];
+
+      const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Laporan_Robotik_SMANSA_2026_2027_${filteredData.length}_Anggota.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Berhasil mengunduh laporan CSV (${filteredData.length} anggota).`, 'success');
+    }
+
+    // Event Listeners Filter & Modal
+    document.getElementById('searchInput').addEventListener('input', applyFilters);
+    document.getElementById('filterKelas').addEventListener('change', applyFilters);
+    document.getElementById('filterLama').addEventListener('change', applyFilters);
+    document.getElementById('filterFrekuensi').addEventListener('change', applyFilters);
+    document.getElementById('hideTestCheckbox').addEventListener('change', applyFilters);
+    document.getElementById('componentSearchInput').addEventListener('input', renderComponentAnalysis);
+
+    // Tutup modal saat klik area luar atau tekan Escape
+    document.getElementById('memberModal').addEventListener('click', (e) => {
+      if (e.target.id === 'memberModal') closeMemberModal();
+    });
+    document.getElementById('componentModal').addEventListener('click', (e) => {
+      if (e.target.id === 'componentModal') closeComponentModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeMemberModal();
+        closeComponentModal();
+      }
+    });
+
+    // Jalankan saat halaman selesai dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+      initData(RAW_DATA);
+    });
+  </script>
+</body>
+</html>
