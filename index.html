@@ -12,6 +12,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- PapaParse CDN untuk parsing CSV RFC-4180 yang tangguh -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>
@@ -99,6 +101,11 @@
               <span id="datasetBadge" class="px-2.5 py-0.5 text-[11px] font-mono rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
                 TA 2026/2027 • 30 Record
               </span>
+              <!-- Badge Status Koneksi Google Sheets -->
+              <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-mono rounded-full bg-slate-800 text-slate-300 border border-slate-600/50">
+                <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                <span id="syncStatusText">Menghubungkan Google Sheets...</span>
+              </span>
             </div>
             <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white mt-1">
               Sistem Informasi Ekstrakurikuler Robotik SMANSA (2026/2027)
@@ -109,20 +116,28 @@
           </div>
         </div>
 
-        <!-- Tombol Aksi CSV -->
-        <div class="flex flex-wrap items-center gap-2.5">
-          <input type="file" id="csvFileInput" accept=".csv" class="hidden" />
-          <button onclick="document.getElementById('csvFileInput').click()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/90 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 transition cursor-pointer shadow-sm">
-            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-            <span>Upload CSV Baru</span>
+        <!-- Tombol Aksi Google Sheets & CSV -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="syncFromGoogleSheets(true)" id="btnSyncSheets" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer shadow-md shadow-emerald-600/20">
+            <i data-lucide="refresh-cw" id="syncIcon" class="w-4 h-4"></i>
+            <span>Sync Google Sheets</span>
           </button>
-          <button onclick="exportFilteredCSV()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 transition cursor-pointer shadow-md shadow-amber-500/20">
+          <button onclick="openSheetsSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/70 transition cursor-pointer" title="Pengaturan Link & Auto-Refresh Google Sheets">
+            <i data-lucide="settings" class="w-4 h-4 text-cyan-400"></i>
+            <span class="hidden sm:inline">Atur Sheets</span>
+          </button>
+          <input type="file" id="csvFileInput" accept=".csv" class="hidden" />
+          <button onclick="document.getElementById('csvFileInput').click()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/90 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 transition cursor-pointer shadow-sm">
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+            <span>Upload CSV</span>
+          </button>
+          <button onclick="exportFilteredCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 transition cursor-pointer shadow-md shadow-amber-500/20">
             <i data-lucide="download" class="w-4 h-4"></i>
             <span>Export CSV</span>
           </button>
-          <button onclick="resetDefaultData()" id="btnResetData" class="hidden inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition cursor-pointer" title="Kembalikan ke 30 data awal">
+          <button onclick="resetDefaultData()" id="btnResetData" class="hidden inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition cursor-pointer" title="Sinkronkan ulang ke Google Sheets default">
             <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-            <span>Reset Awal</span>
+            <span>Reset</span>
           </button>
         </div>
       </div>
@@ -131,6 +146,35 @@
 
   <!-- Konten Utama -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Banner Peringatan Fallback Google Sheets (Muncul jika akses Sheets masih privat / gagal fetch) -->
+    <div id="fallbackBanner" class="hidden rounded-2xl bg-amber-950/70 border border-amber-500/40 p-4 sm:p-5 shadow-lg">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="p-2.5 rounded-xl bg-amber-500/20 text-amber-300 shrink-0 mt-0.5">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-sm font-bold text-amber-200">
+              Mode Cadangan (Data Lokal): Google Sheets Belum Dapat Diakses Secara Publik
+            </h3>
+            <p id="fallbackReasonText" class="text-xs text-amber-100/80 leading-relaxed">
+              Aplikasi saat ini menampilkan 30 data cadangan lokal. Agar data terhubung <strong>Live (Real-Time)</strong> dari Google Sheets tanpa login, buka file <em>ROBOTIK SMANSA 20262027 (Jawaban)</em> di Google Sheets &rarr; klik tombol <strong>Bagikan (Share)</strong> &rarr; ubah Akses Umum menjadi <strong>"Siapa saja yang memiliki link (Anyone with the link) &bull; Pelihat (Viewer)"</strong>.
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="syncFromGoogleSheets(true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Coba Sinkronkan Ulang</span>
+          </button>
+          <button onclick="openSheetsSettingsModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-amber-200 border border-amber-500/30 transition cursor-pointer">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i>
+            <span>Atur Link Google Sheets</span>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Panel Filter Global -->
     <section class="glass-panel rounded-2xl p-4 sm:p-5 shadow-xl">
@@ -567,9 +611,108 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL PENGATURAN GOOGLE SHEETS ==================== -->
+  <div id="sheetsSettingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="glass-panel border border-cyan-500/30 rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-400">
+            <i data-lucide="sheet" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-white">Pengaturan Sumber Google Sheets</h3>
+            <p class="text-xs text-slate-400">Hubungkan langsung ke Google Spreadsheet jawaban formulir</p>
+          </div>
+        </div>
+        <button onclick="closeSheetsSettingsModal()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-4 text-sm">
+        <!-- Input URL atau ID Spreadsheet -->
+        <div>
+          <label for="sheetsUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Link Google Sheets atau Spreadsheet ID
+          </label>
+          <input
+            type="text"
+            id="sheetsUrlInput"
+            placeholder="Tempel link https://docs.google.com/spreadsheets/d/... atau ID saja"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-cyan-400 text-xs sm:text-sm font-mono text-white placeholder-slate-500 outline-none"
+          />
+          <p class="text-[11px] text-slate-400 mt-1">
+            ID Terdeteksi: <span id="detectedSheetIdPreview" class="font-mono text-cyan-300">1fSQ95R3EcRY6UuObvML6gV7UvEcfY_HbrhM_S7ERPEE</span>
+          </p>
+        </div>
+
+        <!-- Input Nama Tab/Sheet -->
+        <div>
+          <label for="sheetsTabNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            Nama Tab / Sheet (Opsional)
+          </label>
+          <input
+            type="text"
+            id="sheetsTabNameInput"
+            placeholder="Contoh: Form Responses 1 (kosongkan untuk sheet pertama)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-cyan-400 text-xs sm:text-sm text-white placeholder-slate-500 outline-none"
+          />
+        </div>
+
+        <!-- Opsi Auto-Refresh Berkala -->
+        <div class="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <span class="text-xs sm:text-sm font-semibold text-white block">Auto-Refresh Berkala (Setiap 60 Detik)</span>
+            <span class="text-[11px] text-slate-400">Cocok saat dashboard ditampilkan di layar monitor/proyektor</span>
+          </div>
+          <input type="checkbox" id="autoRefreshCheckbox" class="w-5 h-5 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-500/30 cursor-pointer" />
+        </div>
+
+        <!-- Panduan Singkat Izin Akses -->
+        <div class="p-3.5 rounded-2xl bg-cyan-950/30 border border-cyan-500/20 text-xs text-slate-300 space-y-1.5">
+          <div class="font-semibold text-cyan-300 flex items-center gap-1.5">
+            <i data-lucide="info" class="w-4 h-4"></i> Cara Mengaktifkan Akses Publik Google Sheets:
+          </div>
+          <ol class="list-decimal list-inside space-y-1 text-slate-300/90 text-[11px]">
+            <li>Buka Google Sheets Anda di browser.</li>
+            <li>Klik tombol <strong>Bagikan (Share)</strong> di pojok kanan atas.</li>
+            <li>Pada bagian <strong>Akses umum</strong>, pilih <strong>Siapa saja yang memiliki link</strong>.</li>
+            <li>Pastikan peran diatur ke <strong>Pelihat (Viewer)</strong>, lalu klik <strong>Simpan &amp; Sinkronkan</strong> di bawah ini.</li>
+          </ol>
+        </div>
+
+        <!-- Tombol Aksi Modal -->
+        <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+          <button onclick="resetSheetsSettingsToDefault()" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Kembalikan Default SMANSA</span>
+          </button>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <a id="openOriginalSheetLink" href="https://docs.google.com/spreadsheets/d/1fSQ95R3EcRY6UuObvML6gV7UvEcfY_HbrhM_S7ERPEE/edit" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 transition">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              <span>Buka Sheets</span>
+            </a>
+            <button onclick="saveAndSyncSheetsSettings()" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer shadow-md shadow-emerald-600/20">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>Simpan &amp; Sinkronkan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== SCRIPT UTAMA ==================== -->
   <script>
-    // 1. DATA MENTAH 30 ANGGOTA ROBOTIK SMANSA 2026/2027 (TERTANAM LANGSUNG)
+    // KONFIGURASI GOOGLE SHEETS DEFAULT
+    const DEFAULT_SHEETS_CONFIG = {
+      spreadsheetId: '1fSQ95R3EcRY6UuObvML6gV7UvEcfY_HbrhM_S7ERPEE',
+      sheetName: 'Form Responses 1',
+      autoRefresh: false
+    };
+    const STORAGE_KEY_SHEETS = 'robotik_smansa_sheets_config_v1';
+
+    // 1. DATA MENTAH CADANGAN 30 ANGGOTA ROBOTIK SMANSA 2026/2027 (SMART FALLBACK)
     const RAW_DATA = [
       {"timestamp":"2026-12-03 05:59:38.751","nama":"Mulyadi Juang Permadi","kelas":"XII.4","fotoUrl":"https://drive.google.com/open?id=1CQpjXMGk6u-xgbravgXNZGU_da0HzJYt","dipelajari":"Mulai Dari Pengenalan Arduino Uno,Penggunaan Esp Hingga Penggunaan Stepper","komponenIni":"Papan Arduino Uno, Papan Arduino Nano, Papan ESP8266, Smart Robot Cam, Motor Stepper, Relay, Layar TFT 2,4 inch Touchsreen, Laser, LED, Sensor Cahaya LDR, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Potensio, Sensor Ultrasonik, Servo, Motor DC, Modul Bluetooth, PIR Sensor, Joystick, Motor Driver L298N, Motor Driver L293D, Flame Sensor, Button Switch / Tombol, Remode Control, RFID Module, MIC, Keypad Module, Modul Lampu Lalu Lintas Merah Kuning Hijau","komponenSebelum":"Sensor IR, Panel Dot Matrix","projek":"-","lama":"3 semester","ikut":"Ya","frekuensi":"4 kali atau lebih"},
       {"timestamp":"2026-12-03 06:34:27.173","nama":"Rezki Fadhlur Rohman","kelas":"XI.1","fotoUrl":"https://drive.google.com/open?id=1FcmdbsXs51mkePd8jI-0XKsDwt6FB29d","dipelajari":"Sensor suhu,jarak,LCD,LED, potentiometer, sedikit coding PASCAL","komponenIni":"Papan Arduino Uno, Motor Stepper, Relay, LED, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer, Potensio, Sensor Ultrasonik, Servo, Joystick, Button Switch / Tombol","komponenSebelum":"Papan Arduino Uno, Motor Stepper, Relay, LED, Sensor Suhu DHT11, LCD 1602 I2C, Buzzer","projek":"Replika mobil","lama":"1 semester","ikut":"Ya","frekuensi":"2 atau 3 kali"},
@@ -609,6 +752,9 @@
     let currentTab = 'ringkasan';
     let directoryViewMode = 'grid';
     let charts = { kelas: null, kehadiran: null, topKomponen: null };
+    let sheetsConfig = loadSheetsConfig();
+    let autoRefreshTimer = null;
+    let isSyncing = false;
 
     // Palet warna avatar yang harmonis dengan tema
     const AVATAR_GRADIENTS = [
@@ -619,6 +765,267 @@
       'from-sky-500 to-indigo-600',
       'from-rose-500 to-pink-700'
     ];
+
+    // Manajemen Pengaturan Google Sheets di localStorage
+    function loadSheetsConfig() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_SHEETS);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            spreadsheetId: parsed.spreadsheetId || DEFAULT_SHEETS_CONFIG.spreadsheetId,
+            sheetName: parsed.sheetName !== undefined ? parsed.sheetName : DEFAULT_SHEETS_CONFIG.sheetName,
+            autoRefresh: Boolean(parsed.autoRefresh)
+          };
+        }
+      } catch (e) {
+        console.warn('Gagal membaca konfigurasi localStorage:', e);
+      }
+      return { ...DEFAULT_SHEETS_CONFIG };
+    }
+
+    function saveSheetsConfig(cfg) {
+      sheetsConfig = { ...cfg };
+      try {
+        localStorage.setItem(STORAGE_KEY_SHEETS, JSON.stringify(sheetsConfig));
+      } catch (e) {
+        console.warn('Gagal menyimpan konfigurasi ke localStorage:', e);
+      }
+      setupAutoRefreshTimer();
+    }
+
+    function extractSpreadsheetId(input) {
+      const trimmed = (input || '').trim();
+      const match = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (match && match[1]) return match[1];
+      return trimmed;
+    }
+
+    function setupAutoRefreshTimer() {
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+      if (sheetsConfig.autoRefresh) {
+        autoRefreshTimer = setInterval(() => {
+          syncFromGoogleSheets(false);
+        }, 60000);
+      }
+    }
+
+    // Update Badge Status Sinkronisasi di Header
+    function updateSyncStatusUI(status, detailText) {
+      const badge = document.getElementById('syncStatusBadge');
+      const dot = document.getElementById('syncStatusDot');
+      const text = document.getElementById('syncStatusText');
+      const banner = document.getElementById('fallbackBanner');
+
+      if (status === 'syncing') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-mono rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30';
+        dot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-ping';
+        text.textContent = detailText || 'Menyinkronkan Google Sheets...';
+      } else if (status === 'live') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-mono rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        text.textContent = detailText || 'Live: Google Sheets';
+        banner.classList.add('hidden');
+      } else if (status === 'fallback') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-mono rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = detailText || 'Data Lokal / Fallback (30 Record)';
+        banner.classList.remove('hidden');
+      } else if (status === 'csv') {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-mono rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/30';
+        dot.className = 'w-2 h-2 rounded-full bg-indigo-400';
+        text.textContent = detailText || 'Sumber: File CSV Lokal';
+        banner.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    // Konversi Baris CSV ke Format Record Aplikasi
+    function mapCsvRowsToRecords(rows) {
+      if (!rows || rows.length < 2) {
+        throw new Error('Data CSV kosong atau hanya berisi header.');
+      }
+      const headers = rows[0].map(h => String(h || '').toLowerCase().trim());
+      const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+
+      const idxTime = findCol(['timestamp', 'waktu']);
+      const idxNama = findCol(['nama']);
+      const idxKelas = findCol(['kelas']);
+      const idxFoto = findCol(['foto']);
+      const idxDipelajari = findCol(['dipelajari']);
+      const idxKompIni = findCol(['pada semester ini']);
+      const idxKompSebelum = findCol(['sebelum semester ini']);
+      const idxProjek = findCol(['projek', 'proyek']);
+      const idxLama = findCol(['berapa lama']);
+      const idxIkut = findCol(['apakah pada semester ini']);
+      const idxFrek = findCol(['berapa kali']);
+
+      if (idxNama === -1 || idxKelas === -1) {
+        throw new Error('Kolom NAMA atau KELAS tidak ditemukan dalam CSV.');
+      }
+
+      return rows.slice(1).map(r => ({
+        timestamp: idxTime !== -1 ? (r[idxTime] || '') : '',
+        nama: r[idxNama] || 'Tanpa Nama',
+        kelas: r[idxKelas] || '-',
+        fotoUrl: idxFoto !== -1 ? (r[idxFoto] || '') : '',
+        dipelajari: idxDipelajari !== -1 ? (r[idxDipelajari] || '-') : '-',
+        komponenIni: idxKompIni !== -1 ? (r[idxKompIni] || '') : '',
+        komponenSebelum: idxKompSebelum !== -1 ? (r[idxKompSebelum] || '') : '',
+        projek: idxProjek !== -1 ? (r[idxProjek] || '-') : '-',
+        lama: idxLama !== -1 ? (r[idxLama] || '1 semester') : '1 semester',
+        ikut: idxIkut !== -1 ? (r[idxIkut] || 'Ya') : 'Ya',
+        frekuensi: idxFrek !== -1 ? (r[idxFrek] || '-') : '-'
+      }));
+    }
+
+    // Parsing CSV menggunakan PapaParse (dengan fallback ke parser bawaan)
+    function parseCsvRobust(csvText) {
+      // Deteksi jika Google mengembalikan halaman HTML login alih-alih CSV
+      const trimmed = csvText.trim();
+      if (trimmed.startsWith('<!DOCTYPE html') || trimmed.startsWith('<html')) {
+        throw new Error('Google Sheets masih berstatus privat (mengembalikan halaman login HTML).');
+      }
+
+      if (window.Papa) {
+        const result = Papa.parse(csvText, {
+          skipEmptyLines: 'greedy'
+        });
+        if (result && result.data && result.data.length > 0) {
+          return result.data;
+        }
+      }
+      return parseCSVText(csvText);
+    }
+
+    // Fungsi Utama: Auto-Fetch & Sinkronisasi Langsung dari Google Sheets
+    async function syncFromGoogleSheets(showNotification = false) {
+      if (isSyncing) return;
+      isSyncing = true;
+
+      const syncIcon = document.getElementById('syncIcon');
+      if (syncIcon) syncIcon.classList.add('animate-spin');
+      updateSyncStatusUI('syncing', 'Menyinkronkan Google Sheets...');
+
+      const id = encodeURIComponent(sheetsConfig.spreadsheetId.trim());
+      const sheetParam = sheetsConfig.sheetName.trim()
+        ? `&sheet=${encodeURIComponent(sheetsConfig.sheetName.trim())}`
+        : '';
+      const cacheBuster = `&_t=${Date.now()}`;
+
+      // Daftar endpoint Google Sheets (GViz API & Export CSV)
+      const endpoints = [
+        `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv${sheetParam}${cacheBuster}`,
+        `https://docs.google.com/spreadsheets/d/${id}/export?format=csv${cacheBuster}`
+      ];
+
+      let fetchedRecords = null;
+      let lastError = null;
+
+      for (const url of endpoints) {
+        try {
+          const response = await fetch(url, {
+            method: 'GET',
+            mode: 'cors',
+            cache: 'no-store'
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status} (${response.statusText || 'Akses ditolak'})`);
+          }
+          const csvText = await response.text();
+          const rows = parseCsvRobust(csvText);
+          const records = mapCsvRowsToRecords(rows);
+          if (records.length > 0) {
+            fetchedRecords = records;
+            break;
+          }
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      isSyncing = false;
+      if (syncIcon) syncIcon.classList.remove('animate-spin');
+
+      if (fetchedRecords) {
+        initData(fetchedRecords);
+        const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        updateSyncStatusUI('live', `Live: Google Sheets • ${fetchedRecords.length} Baris (${nowStr})`);
+        document.getElementById('btnResetData').classList.add('hidden');
+        if (showNotification) {
+          showToast(`Berhasil sinkronisasi ${fetchedRecords.length} data langsung dari Google Sheets!`, 'success');
+        }
+      } else {
+        // Smart Fallback ke 30 data awal jika belum ada data yang dimuat
+        if (allData.length === 0) {
+          initData(RAW_DATA);
+        }
+        updateSyncStatusUI('fallback', `Data Lokal / Fallback • ${allData.length} Record`);
+        if (showNotification) {
+          showToast('Gagal mengakses Google Sheets (pastikan akses publik "Siapa saja yang memiliki link dapat melihat" aktif). Menggunakan data cadangan.', 'error');
+        }
+        console.info('Info Fallback Google Sheets:', lastError);
+      }
+    }
+
+    // Modal Pengaturan Google Sheets
+    function openSheetsSettingsModal() {
+      const urlInput = document.getElementById('sheetsUrlInput');
+      const tabInput = document.getElementById('sheetsTabNameInput');
+      const autoCheck = document.getElementById('autoRefreshCheckbox');
+      const idPreview = document.getElementById('detectedSheetIdPreview');
+      const openLink = document.getElementById('openOriginalSheetLink');
+
+      urlInput.value = `https://docs.google.com/spreadsheets/d/${sheetsConfig.spreadsheetId}/edit`;
+      tabInput.value = sheetsConfig.sheetName;
+      autoCheck.checked = sheetsConfig.autoRefresh;
+      idPreview.textContent = sheetsConfig.spreadsheetId;
+      openLink.href = `https://docs.google.com/spreadsheets/d/${sheetsConfig.spreadsheetId}/edit`;
+
+      const modal = document.getElementById('sheetsSettingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeSheetsSettingsModal() {
+      const modal = document.getElementById('sheetsSettingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveAndSyncSheetsSettings() {
+      const rawUrl = document.getElementById('sheetsUrlInput').value;
+      const extractedId = extractSpreadsheetId(rawUrl);
+      const tabName = document.getElementById('sheetsTabNameInput').value.trim();
+      const autoRefresh = document.getElementById('autoRefreshCheckbox').checked;
+
+      if (!extractedId) {
+        showToast('Link atau Spreadsheet ID Google Sheets tidak boleh kosong.', 'error');
+        return;
+      }
+
+      saveSheetsConfig({
+        spreadsheetId: extractedId,
+        sheetName: tabName,
+        autoRefresh
+      });
+
+      closeSheetsSettingsModal();
+      syncFromGoogleSheets(true);
+    }
+
+    function resetSheetsSettingsToDefault() {
+      saveSheetsConfig({ ...DEFAULT_SHEETS_CONFIG });
+      document.getElementById('sheetsUrlInput').value = `https://docs.google.com/spreadsheets/d/${DEFAULT_SHEETS_CONFIG.spreadsheetId}/edit`;
+      document.getElementById('sheetsTabNameInput').value = DEFAULT_SHEETS_CONFIG.sheetName;
+      document.getElementById('autoRefreshCheckbox').checked = DEFAULT_SHEETS_CONFIG.autoRefresh;
+      document.getElementById('detectedSheetIdPreview').textContent = DEFAULT_SHEETS_CONFIG.spreadsheetId;
+      showToast('Pengaturan dikembalikan ke Google Sheets default SMANSA.', 'info');
+    }
 
     // Normalisasi & Pemrosesan Record
     function normalizeRecord(raw, idx) {
@@ -1462,51 +1869,16 @@
       const reader = new FileReader();
       reader.onload = function (evt) {
         try {
-          const rows = parseCSVText(evt.target.result);
-          if (rows.length < 2) {
-            showToast('File CSV kosong atau format tidak valid.', 'error');
-            return;
-          }
-          const headers = rows[0].map(h => h.toLowerCase().trim());
-          const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
-
-          const idxTime = findCol(['timestamp', 'waktu']);
-          const idxNama = findCol(['nama']);
-          const idxKelas = findCol(['kelas']);
-          const idxFoto = findCol(['foto']);
-          const idxDipelajari = findCol(['dipelajari']);
-          const idxKompIni = findCol(['pada semester ini']);
-          const idxKompSebelum = findCol(['sebelum semester ini']);
-          const idxProjek = findCol(['projek', 'proyek']);
-          const idxLama = findCol(['berapa lama']);
-          const idxIkut = findCol(['apakah pada semester ini']);
-          const idxFrek = findCol(['berapa kali']);
-
-          if (idxNama === -1 || idxKelas === -1) {
-            showToast('Kolom NAMA atau KELAS tidak ditemukan dalam CSV.', 'error');
-            return;
-          }
-
-          const parsedRecords = rows.slice(1).map(r => ({
-            timestamp: idxTime !== -1 ? (r[idxTime] || '') : '',
-            nama: r[idxNama] || 'Tanpa Nama',
-            kelas: r[idxKelas] || '-',
-            fotoUrl: idxFoto !== -1 ? (r[idxFoto] || '') : '',
-            dipelajari: idxDipelajari !== -1 ? (r[idxDipelajari] || '-') : '-',
-            komponenIni: idxKompIni !== -1 ? (r[idxKompIni] || '') : '',
-            komponenSebelum: idxKompSebelum !== -1 ? (r[idxKompSebelum] || '') : '',
-            projek: idxProjek !== -1 ? (r[idxProjek] || '-') : '-',
-            lama: idxLama !== -1 ? (r[idxLama] || '1 semester') : '1 semester',
-            ikut: idxIkut !== -1 ? (r[idxIkut] || 'Ya') : 'Ya',
-            frekuensi: idxFrek !== -1 ? (r[idxFrek] || '-') : '-'
-          }));
+          const rows = parseCsvRobust(evt.target.result);
+          const parsedRecords = mapCsvRowsToRecords(rows);
 
           initData(parsedRecords);
+          updateSyncStatusUI('csv', `File CSV: ${file.name} (${parsedRecords.length} Baris)`);
           document.getElementById('btnResetData').classList.remove('hidden');
           showToast(`Berhasil memuat ${parsedRecords.length} data anggota dari CSV baru!`, 'success');
         } catch (err) {
           console.error(err);
-          showToast('Gagal memproses file CSV. Periksa kembali format file Anda.', 'error');
+          showToast(err.message || 'Gagal memproses file CSV. Periksa kembali format file Anda.', 'error');
         }
       };
       reader.readAsText(file);
@@ -1514,9 +1886,8 @@
     });
 
     function resetDefaultData() {
-      initData(RAW_DATA);
       document.getElementById('btnResetData').classList.add('hidden');
-      showToast('Data dikembalikan ke 30 data awal Robotik SMANSA 2026/2027.', 'info');
+      syncFromGoogleSheets(true);
     }
 
     function exportFilteredCSV() {
@@ -1584,16 +1955,28 @@
     document.getElementById('componentModal').addEventListener('click', (e) => {
       if (e.target.id === 'componentModal') closeComponentModal();
     });
+    document.getElementById('sheetsSettingsModal').addEventListener('click', (e) => {
+      if (e.target.id === 'sheetsSettingsModal') closeSheetsSettingsModal();
+    });
+    document.getElementById('sheetsUrlInput').addEventListener('input', (e) => {
+      const extracted = extractSpreadsheetId(e.target.value);
+      document.getElementById('detectedSheetIdPreview').textContent = extracted || '-';
+      if (extracted) {
+        document.getElementById('openOriginalSheetLink').href = `https://docs.google.com/spreadsheets/d/${extracted}/edit`;
+      }
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeMemberModal();
         closeComponentModal();
+        closeSheetsSettingsModal();
       }
     });
 
-    // Jalankan saat halaman selesai dimuat
+    // Jalankan saat halaman selesai dimuat: langsung auto-fetch dari Google Sheets
     window.addEventListener('DOMContentLoaded', () => {
-      initData(RAW_DATA);
+      setupAutoRefreshTimer();
+      syncFromGoogleSheets(false);
     });
   </script>
 </body>
